@@ -1,0 +1,87 @@
+services:
+  asr:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: voice-stream-asr
+    restart: unless-stopped
+    environment:
+      MODEL_SIZE: ${MODEL_SIZE}
+      DEVICE: ${DEVICE}
+      COMPUTE_TYPE: ${COMPUTE_TYPE}
+      LANGUAGE: ${LANGUAGE}
+      ROLLING_BUFFER_SECONDS: ${ROLLING_BUFFER_SECONDS}
+      TRANSCRIBE_INTERVAL_SECONDS: ${TRANSCRIBE_INTERVAL_SECONDS}
+      SAMPLE_RATE: ${SAMPLE_RATE}
+      BEAM_SIZE: ${BEAM_SIZE}
+      VAD_FILTER: ${VAD_FILTER}
+      ENABLE_INITIAL_PROMPT: ${ENABLE_INITIAL_PROMPT}
+      MIN_AUDIO_SECONDS: ${MIN_AUDIO_SECONDS}
+      NO_SPEECH_THRESHOLD: ${NO_SPEECH_THRESHOLD}
+      LOG_PROB_THRESHOLD: ${LOG_PROB_THRESHOLD}
+      COMPRESSION_RATIO_THRESHOLD: ${COMPRESSION_RATIO_THRESHOLD}
+      RTP_HOST: ${RTP_HOST}
+      RTP_PORT: ${RTP_PORT}
+      UPSTREAM_CODEC: ${UPSTREAM_CODEC}
+      SLIN16_ENDIAN: ${SLIN16_ENDIAN}
+      SESSION_IDLE_TIMEOUT_SECONDS: ${SESSION_IDLE_TIMEOUT_SECONDS}
+      OUTPUT_DIR: ${OUTPUT_DIR}
+      CURRENT_TEXT_FILENAME: ${CURRENT_TEXT_FILENAME}
+      LOG_LEVEL: ${LOG_LEVEL}
+    ports:
+      - "${HTTP_PORT:-8000}:8000"
+      - "${RTP_PORT:-5004}:${RTP_PORT:-5004}/udp"
+    volumes:
+      - ./output:${OUTPUT_DIR}
+      - ./docker-cache/huggingface:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).read()"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  asterisk:
+    profiles: ["asterisk"]
+    build:
+      context: .
+      dockerfile: docker/asterisk/Dockerfile
+    container_name: voice-stream-asterisk
+    depends_on:
+      asr:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - "${ASTERISK_HTTP_PORT:-8088}:8088"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "-u", "${ASTERISK_ARI_USERNAME}:${ASTERISK_ARI_PASSWORD}", "http://127.0.0.1:8088/ari/asterisk/info"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 45s
+
+  asterisk-runner:
+    profiles: ["asterisk"]
+    build:
+      context: .
+      dockerfile: docker/asterisk-runner/Dockerfile
+    container_name: voice-stream-asterisk-runner
+    depends_on:
+      asr:
+        condition: service_healthy
+      asterisk:
+        condition: service_healthy
+    environment:
+      ASTERISK_ARI_BASE_URL: ${ASTERISK_ARI_BASE_URL}
+      ASTERISK_ARI_USERNAME: ${ASTERISK_ARI_USERNAME}
+      ASTERISK_ARI_PASSWORD: ${ASTERISK_ARI_PASSWORD}
+      ASTERISK_ARI_APP: ${ASTERISK_ARI_APP}
+      ASTERISK_EXTERNAL_HOST: asr:${RTP_PORT}
+      ASTERISK_EXTERNAL_FORMAT: ${ASTERISK_EXTERNAL_FORMAT}
+      ASTERISK_EXTERNAL_TRANSPORT: ${ASTERISK_EXTERNAL_TRANSPORT}
+      ASTERISK_EXTERNAL_ENCAPSULATION: ${ASTERISK_EXTERNAL_ENCAPSULATION}
+      ASTERISK_EXTERNAL_CONNECTION_TYPE: ${ASTERISK_EXTERNAL_CONNECTION_TYPE}
+      ASTERISK_PLAYBACK_MEDIA: ${ASTERISK_PLAYBACK_MEDIA}
+      ASTERISK_PLAYBACK_LANGUAGE: ${ASTERISK_PLAYBACK_LANGUAGE}
+      ASTERISK_STARTUP_TIMEOUT_SECONDS: ${ASTERISK_STARTUP_TIMEOUT_SECONDS}
+      ASTERISK_POST_PLAYBACK_WAIT_SECONDS: ${ASTERISK_POST_PLAYBACK_WAIT_SECONDS}

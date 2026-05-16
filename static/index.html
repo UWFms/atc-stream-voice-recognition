@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сессии распознавания</title>
+  <style>
+    body {
+      margin: 0;
+      background: #ffffff;
+      color: #111111;
+      font-family: Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 24px 28px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .lead {
+      margin: 0 0 26px;
+      color: #333333;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 26px;
+      flex-wrap: wrap;
+    }
+
+    .controls label {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    select,
+    textarea,
+    button {
+      font: inherit;
+    }
+
+    select {
+      min-width: 410px;
+      max-width: 100%;
+      padding: 6px 10px;
+      border: 1px solid #8e8e8e;
+      background: #ffffff;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 40px;
+      align-items: start;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .status-block {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr);
+      gap: 18px;
+      margin-bottom: 16px;
+      align-items: start;
+    }
+
+    .status-chip {
+      display: inline-block;
+      width: 120px;
+      padding: 8px 10px;
+      border: 1px solid #bbbbbb;
+      background: #f6f6f6;
+      color: #222222;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+      text-align: center;
+      box-sizing: border-box;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .status-chip.active {
+      background: #eaf6e8;
+      color: #1d5e1d;
+      border-color: #7fa67f;
+    }
+
+    .status-chip.ended {
+      background: #f6f6f6;
+      color: #222222;
+      border-color: #bbbbbb;
+    }
+
+    .status-text {
+      color: #333333;
+      font-size: 14px;
+      word-break: break-word;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    th,
+    td {
+      border: 1px solid #cfcfcf;
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    th {
+      width: 100px;
+      background: #f7f7f7;
+      font-weight: 700;
+    }
+
+    .transcript-area {
+      width: 100%;
+      min-height: 360px;
+      padding: 8px 10px;
+      border: 1px solid #cfcfcf;
+      background: #ffffff;
+      color: #111111;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+      box-sizing: border-box;
+    }
+
+    .transcript-controls {
+      margin-top: 18px;
+    }
+
+    button {
+      padding: 7px 12px;
+      border: 1px solid #9a9a9a;
+      background: #f3f3f3;
+      color: #222222;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #eaeaea;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+
+      select {
+        min-width: 0;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1>Сессии распознавания</h1>
+    <p class="lead">
+      Выберите сессию. Страница будет дописывать в текстовое поле содержимое текущего
+      <code>current_buffer</code>. Кнопка очистки очищает только текст на сайте.
+    </p>
+
+    <div class="controls">
+      <label for="session-select">Сессия:</label>
+      <select id="session-select">
+        <option value="">Загрузка...</option>
+      </select>
+    </div>
+
+    <div class="layout">
+      <section>
+        <h2>Информация о сессии</h2>
+
+        <div class="status-block">
+          <div id="session-status-chip" class="status-chip ended">Нет данных</div>
+          <div id="status-line" class="status-text">Ожидание данных...</div>
+        </div>
+
+        <table>
+          <tbody>
+            <tr>
+              <th>Session ID</th>
+              <td id="meta-session-id">—</td>
+            </tr>
+            <tr>
+              <th>Источник</th>
+              <td id="meta-source">—</td>
+            </tr>
+            <tr>
+              <th>SSRC</th>
+              <td id="meta-ssrc">—</td>
+            </tr>
+            <tr>
+              <th>Кодек</th>
+              <td id="meta-codec">—</td>
+            </tr>
+            <tr>
+              <th>Старт</th>
+              <td id="meta-started">—</td>
+            </tr>
+            <tr>
+              <th>Завершение</th>
+              <td id="meta-ended">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Накопленный текст</h2>
+        <textarea
+          id="transcript-area"
+          class="transcript-area"
+          placeholder="После выбора сессии сюда будет дописываться текст из current_buffer"
+        ></textarea>
+
+        <div class="transcript-controls">
+          <button id="clear-button" type="button">Очистить накопленный текст</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/client.js"></script>
+</body>
+</html>

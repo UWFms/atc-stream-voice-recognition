@@ -1,0 +1,16 @@
+.venv
+__pycache__
+app/__pycache__
+tests/__pycache__
+docker/**/__pycache__
+*.pyc
+.env
+output
+output_*
+debug_audio
+docker-cache
+uvicorn*.log
+compare_*.log
+sender_*.log
+test1.wav
+test2.wav
