@@ -52,13 +52,13 @@ docker compose up -d --build asr
 ### 4. Тест с одним аудиофайлом
 
 ```powershell
-.\.venv\Scripts\python.exe tools\send_rtp_wav.py --host 127.0.0.1 --port 5004 --codec ulaw --source-port 41000 --stream <path-to-audio-file.wav>:101:test_call
+.\.venv\Scripts\python.exe tools\send_rtp_wav.py --host 127.0.0.1 --port 5004 --codec slin16 --source-port 41000 --stream <path-to-audio-file.wav>:101:test_call
 ```
 
 ### 5. Тест с двумя аудиофайлами
 
 ```powershell
-.\.venv\Scripts\python.exe tools\send_rtp_wav.py --host 127.0.0.1 --port 5004 --codec ulaw --source-port 41000 --stream <path-to-first-audio-file.wav>:101:first_call --stream <path-to-second-audio-file.wav>:202:second_call
+.\.venv\Scripts\python.exe tools\send_rtp_wav.py --host 127.0.0.1 --port 5004 --codec slin16 --source-port 41000 --stream <path-to-first-audio-file.wav>:101:first_call --stream <path-to-second-audio-file.wav>:202:second_call
 ```
 
 ### 6. Поднять полный стенд через Asterisk
@@ -113,7 +113,7 @@ docker compose --profile asterisk run --rm asterisk-runner
 - `COMPUTE_TYPE` — обычно `int8` для CPU и `float16` для GPU
 - `RTP_HOST` — адрес для RTP listener
 - `RTP_PORT` — UDP-порт для RTP listener
-- `UPSTREAM_CODEC` — кодек входящего RTP: `ulaw` или `slin16`
+- `UPSTREAM_CODEC` — кодек входящего RTP: `slin16` или `ulaw`
 - `ROLLING_BUFFER_SECONDS` — размер rolling buffer одной сессии
 - `TRANSCRIBE_INTERVAL_SECONDS` — как часто запускать распознавание
 - `SESSION_IDLE_TIMEOUT_SECONDS` — через сколько секунд без RTP закрывать сессию
@@ -129,12 +129,12 @@ docker compose --profile asterisk run --rm asterisk-runner
 - `port`: `5004`
 - `transport`: `udp`
 - `encapsulation`: `rtp`
-- `codec`: тот, который ждёт сервис, обычно `ulaw` или `slin16`
+- `codec`: тот, который ждёт сервис, предпочтительно `slin16`
 
 Если используется Asterisk с `ExternalMedia`, типовой запрос выглядит так:
 
 ```http
-POST /ari/channels/externalMedia?app=voice-stream&external_host=123.123.123.123:5004&format=ulaw&transport=udp&encapsulation=rtp&connection_type=client
+POST /ari/channels/externalMedia?app=voice-stream&external_host=123.123.123.123:5004&format=slin16&transport=udp&encapsulation=rtp&connection_type=client
 ```
 
 Для другой АТС логика та же: она должна уметь отправить аудио звонка как `RTP over UDP` на IP и порт сервиса.

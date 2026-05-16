@@ -88,6 +88,23 @@ class RTPMicroserviceTests(unittest.TestCase):
             np.array([3.0, 4.0, 5.0, 6.0], dtype=np.float32),
         )
 
+    def test_clean_transcript_text_removes_known_subtitle_phrases(self) -> None:
+        source_text = (
+            "Редактор субтитров А.Семкин Корректор А.Егорова "
+            "Субтитры сделал DimaTorzok"
+        )
+
+        cleaned_text = root_app.clean_transcript_text(source_text)
+
+        self.assertEqual(cleaned_text, "")
+
+    def test_clean_transcript_text_keeps_regular_text(self) -> None:
+        source_text = "Киров до 5 декабря 1934 года."
+
+        cleaned_text = root_app.clean_transcript_text(source_text)
+
+        self.assertEqual(cleaned_text, source_text)
+
     def test_write_transcript_outputs_updates_single_file(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir_name:
             temp_dir = Path(temp_dir_name)

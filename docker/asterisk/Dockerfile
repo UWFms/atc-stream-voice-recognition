@@ -23,6 +23,10 @@ RUN sox -n -r 16000 -c 1 -b 16 /tmp/test.wav synth 10 sine 440 sine 660 mix vol 
     && sox /tmp/test.wav -r 8000 -c 1 -e signed-integer -b 16 -t raw /var/lib/asterisk/sounds/custom/test.sln \
     && sox /tmp/test.wav -r 8000 -c 1 -e signed-integer -b 16 -t raw /var/lib/asterisk/sounds/en/custom/test.sln \
     && sox /tmp/test.wav -r 8000 -c 1 -e signed-integer -b 16 -t raw /var/lib/asterisk/sounds/en/test.sln \
+    && sox /tmp/test.wav -r 16000 -c 1 -e signed-integer -b 16 -t raw /var/lib/asterisk/sounds/test.sln16 \
+    && sox /tmp/test.wav -r 16000 -c 1 -e signed-integer -b 16 -t raw /var/lib/asterisk/sounds/custom/test.sln16 \
+    && sox /tmp/test.wav -r 16000 -c 1 -e signed-integer -b 16 -t raw /var/lib/asterisk/sounds/en/custom/test.sln16 \
+    && sox /tmp/test.wav -r 16000 -c 1 -e signed-integer -b 16 -t raw /var/lib/asterisk/sounds/en/test.sln16 \
     && rm -f /tmp/test.wav
 
 EXPOSE 8088

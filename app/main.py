@@ -5,6 +5,7 @@ import audioop
 import json
 import logging
 import os
+import re
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -138,6 +139,29 @@ class RTPDatagramProtocol(asyncio.DatagramProtocol):
 
 def normalize_text(text: str) -> str:
     return " ".join(text.split()).strip()
+
+
+BANNED_TRANSCRIPT_PATTERNS = (
+    re.compile(
+        r"редактор\s+субтитров\s+а\.?\s*семкин\s+корректор\s+а\.?\s*егорова",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"субтитры\s+сделал\s+dimatorzok",
+        re.IGNORECASE,
+    ),
+)
+
+
+def clean_transcript_text(text: str) -> str:
+    cleaned_text = normalize_text(text)
+    if not cleaned_text:
+        return ""
+
+    for pattern in BANNED_TRANSCRIPT_PATTERNS:
+        cleaned_text = pattern.sub(" ", cleaned_text)
+
+    return normalize_text(cleaned_text)
 
 
 def format_source(source: tuple[str, int] | str | None) -> str | None:
@@ -837,7 +861,7 @@ def write_transcript_outputs(
     session_state: dict[str, Any],
     text: str,
 ) -> None:
-    normalized_text = normalize_text(text)
+    normalized_text = clean_transcript_text(text)
     if not normalized_text:
         return
 
@@ -1101,7 +1125,7 @@ async def run_single_transcription(
 
     try:
         result = await transcribe_with_runtime_recovery(buffer_snapshot, LANGUAGE)
-        raw_text = normalize_text(result["raw_text"])
+        raw_text = clean_transcript_text(result["raw_text"])
         speech_seconds_after_vad = float(result["speech_seconds_after_vad"])
         duration_ms = round((time.perf_counter() - transcription_started_at) * 1000, 2)
 
